@@ -11,6 +11,7 @@ static void keyCallback(GLFWwindow* window, int key, int scancode, int action, i
     if (action != GLFW_PRESS) return;       // reaguj samo na pritisak, ne na drzanje
     if (key == GLFW_KEY_SPACE) addPassenger();
     if (key == GLFW_KEY_ENTER) startRide();
+    if (key >= GLFW_KEY_1 && key <= GLFW_KEY_8) signalSick(key - GLFW_KEY_1);
 }
 
 static void mouseCallback(GLFWwindow* window, int button, int action, int mods)
@@ -21,7 +22,7 @@ static void mouseCallback(GLFWwindow* window, int button, int action, int mods)
     int w, h;
     glfwGetCursorPos(window, &mx, &my);
     glfwGetWindowSize(window, &w, &h);
-    buckleAt((float)mx, (float)(h - my));   // GLFW ima y od vrha, mi od dna
+    handleClick((float)mx, (float)(h - my));
 }
 
 int main()

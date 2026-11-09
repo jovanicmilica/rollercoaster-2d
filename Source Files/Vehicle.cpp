@@ -3,12 +3,13 @@
 #include "../Header/Renderer.h"
 #include "../Header/Track.h"
 
-enum class RideState { LOADING, ACCELERATING, RIDING, FINISHED };
+enum class RideState { LOADING, ACCELERATING, RIDING, BRAKING, STOPPED, RETURNING, UNLOADING };
 
 struct Seat
 {
     bool occupied = false;
     bool buckled = false;
+    bool sick = false;
 };
 
 // Polozaj i ugao jednih kolica: (x, y) je tacka na pruzi ispod sredine kolica
@@ -23,14 +24,19 @@ static const float SEAT_H = 32.0f;            // visina sjedista
 static const float PASSENGER_SIZE = 28.0f;
 static const float PASSENGER_Y = 20.0f;       // visina putnika iznad pruge (lokalno)
 static const float TRAIN_LENGTH = SEAT_COUNT * SEAT_W;
+static const float START_FRONT_S = TRAIN_LENGTH + 12.0f;   // polozaj prednjeg kraja na startu
 
 static const float CRUISE_SPEED = 320.0f;     // zadata brzina (px/s)
 static const float ACCELERATION = 300.0f;     // ubrzanje na startu (px/s^2)
+static const float BRAKE_DECELERATION = 400.0f;   // usporenje kad nekom pozli (px/s^2)
+static const float STOP_DURATION = 10.0f;     // koliko vozilo stoji poslije mucnine (s)
+static const float RETURN_SPEED = 60.0f;      // spori povratak na pocetak (px/s)
 
 static Seat seats[SEAT_COUNT];                // seats[0] je prednje sjediste
 static RideState state = RideState::LOADING;
 static float frontS = 0.0f;                   // put od pocetka pruge do prednjeg kraja vozila
 static float speed = 0.0f;
+static float stopTimer = 0.0f;
 static unsigned int passengerTex, beltTex;
 
 // Kolica i na prugu: sredina kolica je na putu frontS - (i + 0.5) * SEAT_W,
@@ -61,11 +67,12 @@ static void drawLocalRect(const CarFrame& f, float lx, float ly, float w, float 
     drawRectRotated(wx, wy, w, h, f.angle, r, g, b, a);
 }
 
-static void drawLocalTexture(const CarFrame& f, float lx, float ly, float w, float h, unsigned int tex)
+static void drawLocalTexture(const CarFrame& f, float lx, float ly, float w, float h,
+    unsigned int tex, float r, float g, float b)
 {
     float wx, wy;
     toWorld(f, lx, ly, wx, wy);
-    drawTexturedRectRotated(wx, wy, w, h, f.angle, tex, 1.0f, 1.0f, 1.0f, 1.0f);
+    drawTexturedRectRotated(wx, wy, w, h, f.angle, tex, r, g, b, 1.0f);
 }
 
 // Faktor brzine prema nagibu pruge ispod sredine vozila:
@@ -87,13 +94,33 @@ static float speedFactor()
     return f;
 }
 
+// Pomjera vozilo naprijed; na kraju pruge zapocinje povratak
+static void advance(float dt)
+{
+    frontS += speed * dt;
+
+    if (frontS >= getTrackLength())
+    {
+        frontS = getTrackLength();
+        speed = 0.0f;
+        state = RideState::RETURNING;
+    }
+}
+
+static bool anyPassengers()
+{
+    for (int i = 0; i < SEAT_COUNT; i++)
+        if (seats[i].occupied) return true;
+    return false;
+}
+
 void initVehicle(unsigned int passengerTexture, unsigned int beltTexture)
 {
     passengerTex = passengerTexture;
     beltTex = beltTexture;
 
     // Vozilo pocinje na ravnom dijelu pruge
-    frontS = TRAIN_LENGTH + 12.0f;
+    frontS = START_FRONT_S;
     speed = 0.0f;
     state = RideState::LOADING;
 }
@@ -112,9 +139,9 @@ void addPassenger()
     }
 }
 
-bool buckleAt(float mouseX, float mouseY)
+bool handleClick(float mouseX, float mouseY)
 {
-    if (state != RideState::LOADING) return false;
+    if (state != RideState::LOADING && state != RideState::UNLOADING) return false;
 
     for (int i = 0; i < SEAT_COUNT; i++)
     {
@@ -132,7 +159,16 @@ bool buckleAt(float mouseX, float mouseY)
         if (lx >= -PASSENGER_SIZE * 0.5f && lx <= PASSENGER_SIZE * 0.5f &&
             ly >= PASSENGER_Y && ly <= PASSENGER_Y + PASSENGER_SIZE)
         {
-            seats[i].buckled = true;
+            if (state == RideState::LOADING)
+            {
+                seats[i].buckled = true;
+            }
+            else
+            {
+                // Pri iskrcavanju klik uklanja putnika; kad nestanu svi, moze nova tura
+                seats[i] = Seat();
+                if (!anyPassengers()) state = RideState::LOADING;
+            }
             return true;
         }
     }
@@ -143,45 +179,76 @@ bool startRide()
 {
     if (state != RideState::LOADING) return false;
 
-    int passengers = 0;
     for (int i = 0; i < SEAT_COUNT; i++)
-    {
-        if (!seats[i].occupied) continue;
-        if (!seats[i].buckled) return false;   // nevezan putnik: nista se ne desi
-        passengers++;
-    }
-    if (passengers == 0) return false;         // nema putnika, nema voznje
+        if (seats[i].occupied && !seats[i].buckled) return false;   // nevezan putnik: nista se ne desi
+
+    if (!anyPassengers()) return false;        // nema putnika, nema voznje
 
     speed = 0.0f;
     state = RideState::ACCELERATING;
     return true;
 }
 
+void signalSick(int seat)
+{
+    if (seat < 0 || seat >= SEAT_COUNT || !seats[seat].occupied) return;
+
+    bool riding = (state == RideState::ACCELERATING || state == RideState::RIDING);
+    bool stopping = (state == RideState::BRAKING || state == RideState::STOPPED);
+    if (!riding && !stopping) return;
+
+    seats[seat].sick = true;
+    if (riding) state = RideState::BRAKING;    // vec zaustavljeno vozilo samo oboji jos jednog putnika
+}
+
 void updateVehicle(float dt)
 {
-    if (state == RideState::LOADING || state == RideState::FINISHED) return;
-
-    if (state == RideState::ACCELERATING)
+    switch (state)
     {
+    case RideState::ACCELERATING:
         speed += ACCELERATION * dt;
         if (speed >= CRUISE_SPEED)
         {
             speed = CRUISE_SPEED;
             state = RideState::RIDING;
         }
-    }
-    else
-    {
+        advance(dt);
+        break;
+
+    case RideState::RIDING:
         speed = CRUISE_SPEED * speedFactor();
-    }
+        advance(dt);
+        break;
 
-    frontS += speed * dt;
+    case RideState::BRAKING:
+        speed -= BRAKE_DECELERATION * dt;
+        if (speed <= 0.0f)
+        {
+            speed = 0.0f;
+            stopTimer = STOP_DURATION;
+            state = RideState::STOPPED;
+        }
+        advance(dt);
+        break;
 
-    if (frontS >= getTrackLength())
-    {
-        frontS = getTrackLength();
-        speed = 0.0f;
-        state = RideState::FINISHED;
+    case RideState::STOPPED:
+        stopTimer -= dt;
+        if (stopTimer <= 0.0f) state = RideState::RETURNING;
+        break;
+
+    case RideState::RETURNING:
+        frontS -= RETURN_SPEED * dt;
+        if (frontS <= START_FRONT_S)
+        {
+            frontS = START_FRONT_S;
+            for (int i = 0; i < SEAT_COUNT; i++)
+                seats[i].buckled = false;      // na pocetku se svi putnici sami odvezu
+            state = RideState::UNLOADING;
+        }
+        break;
+
+    default:    // LOADING i UNLOADING: vozilo miruje
+        break;
     }
 }
 
@@ -203,10 +270,16 @@ void drawVehicle()
 
         if (seats[i].occupied)
         {
-            drawLocalTexture(f, -PASSENGER_SIZE * 0.5f, PASSENGER_Y, PASSENGER_SIZE, PASSENGER_SIZE, passengerTex);
+            // Putnik kome je pozlilo se boji u zeleno (tint mnozi boju teksture)
+            float r = seats[i].sick ? 0.4f : 1.0f;
+            float g = 1.0f;
+            float b = seats[i].sick ? 0.4f : 1.0f;
+            drawLocalTexture(f, -PASSENGER_SIZE * 0.5f, PASSENGER_Y, PASSENGER_SIZE, PASSENGER_SIZE,
+                passengerTex, r, g, b);
 
             if (seats[i].buckled)
-                drawLocalTexture(f, -PASSENGER_SIZE * 0.5f, PASSENGER_Y, PASSENGER_SIZE, PASSENGER_SIZE, beltTex);
+                drawLocalTexture(f, -PASSENGER_SIZE * 0.5f, PASSENGER_Y, PASSENGER_SIZE, PASSENGER_SIZE,
+                    beltTex, 1.0f, 1.0f, 1.0f);
         }
     }
 }

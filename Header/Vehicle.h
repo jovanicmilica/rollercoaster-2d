@@ -1,8 +1,9 @@
 #pragma once
 
 void initVehicle(unsigned int passengerTexture, unsigned int beltTexture);
-void addPassenger();                         // popunjava prvo slobodno sjediste od napred
-bool buckleAt(float mouseX, float mouseY);   // veze putnika ispod misa
-bool startRide();                            // Enter: kreni ako su svi putnici vezani
+void addPassenger();                            // Space: popunjava prvo slobodno sjediste od napred
+bool handleClick(float mouseX, float mouseY);   // LOADING: veze putnika, UNLOADING: uklanja putnika
+bool startRide();                               // Enter: kreni ako su svi putnici vezani
+void signalSick(int seat);                      // tasteri 1-8: seat je 0..7, 0 je prednje sjediste
 void updateVehicle(float dt);
 void drawVehicle();
