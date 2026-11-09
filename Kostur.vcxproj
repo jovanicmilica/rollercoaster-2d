@@ -126,6 +126,7 @@
   <ItemGroup>
     <ClCompile Include="Source Files\Renderer.cpp" />
     <ClCompile Include="Source Files\Track.cpp" />
+    <ClCompile Include="Source Files\Vehicle.cpp" />
     <ClCompile Include="Source\Main.cpp" />
     <ClCompile Include="Source\Util.cpp" />
   </ItemGroup>
@@ -134,6 +135,7 @@
     <ClInclude Include="Header\stb_image.h" />
     <ClInclude Include="Header\Track.h" />
     <ClInclude Include="Header\Util.h" />
+    <ClInclude Include="Header\Vehicle.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include=".gitignore" />

@@ -95,6 +95,12 @@ void drawTexturedRect(float x, float y, float w, float h, unsigned int texture,
     submit(x, y, w, h, 0.0f, texture, true, r, g, b, a);
 }
 
+void drawTexturedRectRotated(float x, float y, float w, float h, float angle, unsigned int texture,
+    float r, float g, float b, float a)
+{
+    submit(x, y, w, h, angle, texture, true, r, g, b, a);
+}
+
 void destroyRenderer()
 {
     glDeleteBuffers(1, &rectVBO);

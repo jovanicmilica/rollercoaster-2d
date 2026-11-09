@@ -4,6 +4,24 @@
 #include "../Header/Util.h"
 #include "../Header/Renderer.h"
 #include "../Header/Track.h"
+#include "../Header/Vehicle.h"
+
+static void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods)
+{
+    if (action != GLFW_PRESS) return;       // reaguj samo na pritisak, ne na drzanje
+    if (key == GLFW_KEY_SPACE) addPassenger();
+}
+
+static void mouseCallback(GLFWwindow* window, int button, int action, int mods)
+{
+    if (button != GLFW_MOUSE_BUTTON_LEFT || action != GLFW_PRESS) return;
+
+    double mx, my;
+    int w, h;
+    glfwGetCursorPos(window, &mx, &my);
+    glfwGetWindowSize(window, &w, &h);
+    buckleAt((float)mx, (float)(h - my));   // GLFW ima y od vrha, mi od dna
+}
 
 int main()
 {
@@ -18,6 +36,10 @@ int main()
     GLFWwindow* window = glfwCreateWindow(mode->width, mode->height, "Roller Coaster", monitor, NULL);
     if (window == NULL) return endProgram("Window creation failed.");
     glfwMakeContextCurrent(window);
+
+	// Registracija callback funkcija za tastaturu i mis
+    glfwSetKeyCallback(window, keyCallback);
+    glfwSetMouseButtonCallback(window, mouseCallback);
 
     if (glewInit() != GLEW_OK) return endProgram("GLEW initialization failed.");
 
@@ -34,6 +56,9 @@ int main()
     // Kursor sa slikom sina
     GLFWcursor* cursor = loadImageToCursor("Textures/cursor.png");
     if (cursor) glfwSetCursor(window, cursor);
+
+	// Inicijalizacija vozila sa teksturama putnika i pojasa
+    initVehicle(passengerTex, beltTex);
 
     glfwSwapInterval(0); // turn off vsync, our own limiter controls the frame rate
 
@@ -59,8 +84,8 @@ int main()
 		// Crtanje pruge
         drawTrack();
 
-		// Crtanje putnika u kolicima
-        drawTexturedRect(mode->width - 400 - 20, mode->height - 100 - 20, 400, 100, nameTex, 1, 1, 1, 0.5f);
+		// Crtanje vozila sa putnicima i pojasevima
+        drawVehicle();
 
         // Tabla sa imenom u gornjem desnom uglu, poluprovidna (alfa 0.5)
         drawTexturedRect(mode->width - 400 - 20, mode->height - 100 - 20, 400, 100, nameTex, 1, 1, 1, 0.5f);
