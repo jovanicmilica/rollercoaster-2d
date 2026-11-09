@@ -2,6 +2,7 @@
 #include <GLFW/glfw3.h>
 
 #include "../Header/Util.h"
+#include "../Header/Renderer.h"
 
 int main()
 {
@@ -18,6 +19,8 @@ int main()
     glfwMakeContextCurrent(window);
 
     if (glewInit() != GLEW_OK) return endProgram("GLEW initialization failed.");
+
+    initRenderer(mode->width, mode->height);
 
     glfwSwapInterval(0); // turn off vsync, our own limiter controls the frame rate
 
@@ -40,6 +43,9 @@ int main()
         // update(dt) and draw calls will go here in the next steps
         glClear(GL_COLOR_BUFFER_BIT);
 
+        drawRect(100, 100, 300, 200, 1.0f, 0.0f, 0.0f, 1.0f);   // crveni, neprovidan
+        drawRect(250, 150, 300, 200, 0.0f, 0.0f, 1.0f, 0.5f);   // plavi, poluprovidan
+
         glfwSwapBuffers(window);
         glfwPollEvents();
 
@@ -48,6 +54,7 @@ int main()
     }
 
     glfwDestroyWindow(window);
+    destroyRenderer();
     glfwTerminate();
     return 0;
 }
