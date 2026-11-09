@@ -3,11 +3,6 @@
 
 #include "../Header/Util.h"
 
-// Main fajl funkcija sa osnovnim komponentama OpenGL programa
-
-// Projekat je dozvoljeno pisati počevši od ovog kostura
-// Toplo se preporučuje razdvajanje koda po fajlovima (i eventualno potfolderima) !!!
-// Srećan rad!
 int main()
 {
     glfwInit();
@@ -15,23 +10,41 @@ int main()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    GLFWwindow* window = glfwCreateWindow(800, 800, "Kostur", NULL, NULL);
-    if (window == NULL) return endProgram("Prozor nije uspeo da se kreira.");
+    // Fullscreen: pass the monitor to glfwCreateWindow and use its resolution
+    GLFWmonitor* monitor = glfwGetPrimaryMonitor();
+    const GLFWvidmode* mode = glfwGetVideoMode(monitor);
+    GLFWwindow* window = glfwCreateWindow(mode->width, mode->height, "Roller Coaster", monitor, NULL);
+    if (window == NULL) return endProgram("Window creation failed.");
     glfwMakeContextCurrent(window);
 
-    if (glewInit() != GLEW_OK) return endProgram("GLEW nije uspeo da se inicijalizuje.");
+    if (glewInit() != GLEW_OK) return endProgram("GLEW initialization failed.");
+
+    glfwSwapInterval(0); // turn off vsync, our own limiter controls the frame rate
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
     glClearColor(0.2f, 0.8f, 0.6f, 1.0f);
+
+    const double targetFrameTime = 1.0 / 75.0;
+    double lastTime = glfwGetTime();
 
     while (!glfwWindowShouldClose(window))
     {
+        double frameStart = glfwGetTime();
+        float dt = (float)(frameStart - lastTime); // seconds since previous frame
+        lastTime = frameStart;
+
+        if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
+            glfwSetWindowShouldClose(window, GLFW_TRUE);
+
+        // update(dt) and draw calls will go here in the next steps
         glClear(GL_COLOR_BUFFER_BIT);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
+
+        // Frame limiter: wait until 1/75 s has passed since the frame started
+        while (glfwGetTime() - frameStart < targetFrameTime) {}
     }
 
     glfwDestroyWindow(window);
