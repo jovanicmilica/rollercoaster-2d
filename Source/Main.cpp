@@ -22,6 +22,15 @@ int main()
 
     initRenderer(mode->width, mode->height);
 
+	// Ucitavanje tekstura
+    unsigned int passengerTex = loadImageToTexture("Textures/passenger.png");
+    unsigned int beltTex = loadImageToTexture("Textures/seatbelt.png");
+    unsigned int nameTex = loadImageToTexture("Textures/nametag.png");
+
+    // Kursor sa slikom sina
+    GLFWcursor* cursor = loadImageToCursor("Textures/cursor.png");
+    if (cursor) glfwSetCursor(window, cursor);
+
     glfwSwapInterval(0); // turn off vsync, our own limiter controls the frame rate
 
     glEnable(GL_BLEND);
@@ -43,8 +52,14 @@ int main()
         // update(dt) and draw calls will go here in the next steps
         glClear(GL_COLOR_BUFFER_BIT);
 
-        drawRect(100, 100, 300, 200, 1.0f, 0.0f, 0.0f, 1.0f);   // crveni, neprovidan
-        drawRect(250, 150, 300, 200, 0.0f, 0.0f, 1.0f, 0.5f);   // plavi, poluprovidan
+        // Probno: putnik, putnik pozelenjen tintom, pa putnik sa pojasom
+        drawTexturedRect(100, 300, 128, 128, passengerTex, 1, 1, 1, 1);
+        drawTexturedRect(260, 300, 128, 128, passengerTex, 0.4f, 1.0f, 0.4f, 1);
+        drawTexturedRect(420, 300, 128, 128, passengerTex, 1, 1, 1, 1);
+        drawTexturedRect(420, 300, 128, 128, beltTex, 1, 1, 1, 1);
+
+        // Tabla sa imenom u gornjem desnom uglu, poluprovidna (alfa 0.5)
+        drawTexturedRect(mode->width - 400 - 20, mode->height - 100 - 20, 400, 100, nameTex, 1, 1, 1, 0.5f);
 
         glfwSwapBuffers(window);
         glfwPollEvents();

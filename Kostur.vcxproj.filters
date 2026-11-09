@@ -16,6 +16,9 @@
     <Filter Include="Shaders">
       <UniqueIdentifier>{ccb169e2-c034-4a35-997b-0f3ace352e9d}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Textures">
+      <UniqueIdentifier>{a0b3bcbc-acef-4ec9-9bf9-2f7bd3b9fbf3}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\Main.cpp">
@@ -48,5 +51,19 @@
     <None Include="Shaders\basic.frag">
       <Filter>Shaders</Filter>
     </None>
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="Textures\cursor.png">
+      <Filter>Textures</Filter>
+    </Image>
+    <Image Include="Textures\nametag.png">
+      <Filter>Textures</Filter>
+    </Image>
+    <Image Include="Textures\passenger.png">
+      <Filter>Textures</Filter>
+    </Image>
+    <Image Include="Textures\seatbelt.png">
+      <Filter>Textures</Filter>
+    </Image>
   </ItemGroup>
 </Project>

@@ -37,6 +37,24 @@ void drawRect(float x, float y, float w, float h, float r, float g, float b, flo
     glUniform2f(glGetUniformLocation(rectShader, "uSize"), w, h);
     glUniform4f(glGetUniformLocation(rectShader, "uColor"), r, g, b, a);
 
+    glUniform1i(glGetUniformLocation(rectShader, "uUseTexture"), 0);
+    glBindVertexArray(rectVAO);
+    glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
+}
+
+void drawTexturedRect(float x, float y, float w, float h, unsigned int texture,
+    float r, float g, float b, float a)
+{
+    glUseProgram(rectShader);
+    glUniform2f(glGetUniformLocation(rectShader, "uPos"), x, y);
+    glUniform2f(glGetUniformLocation(rectShader, "uSize"), w, h);
+    glUniform4f(glGetUniformLocation(rectShader, "uColor"), r, g, b, a);
+    glUniform1i(glGetUniformLocation(rectShader, "uUseTexture"), 1);
+
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glUniform1i(glGetUniformLocation(rectShader, "uTexture"), 0);
+
     glBindVertexArray(rectVAO);
     glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
 }
