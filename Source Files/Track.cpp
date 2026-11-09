@@ -1,8 +1,10 @@
 #include <cmath>
+#include <algorithm>
 #include "../Header/Track.h"
 #include "../Header/Renderer.h"
 
 static std::vector<Vec2> trackPoints;
+static std::vector<float> trackDist;   // trackDist[i] = duzina pruge od pocetka do tacke i
 
 struct Hill
 {
@@ -14,13 +16,14 @@ struct Hill
 void buildTrack(int screenW, int screenH)
 {
     trackPoints.clear();
+    trackDist.clear();
 
     const int N = 600;                       // broj segmenata
     float xStart = screenW * 0.03f;
     float xEnd = screenW * 0.97f;
     float baseY = screenH * 0.12f;           // visina ravnog dijela
 
-    // Tri brijega razlicitih visina i sirina; ravni dio na pocetku je za stanicu
+    // Tri brijega razlicitih visina i sirina; ravni dio na pocetku je za ukrcavanje
     Hill hills[] = {
         { 0.40f, 0.38f, 0.080f },
         { 0.62f, 0.55f, 0.075f },
@@ -40,6 +43,15 @@ void buildTrack(int screenW, int screenH)
 
         trackPoints.push_back({ xStart + t * (xEnd - xStart), baseY + h });
     }
+
+    // Kumulativna duzina: trackDist[i] je put od pocetka pruge do tacke i
+    trackDist.push_back(0.0f);
+    for (size_t i = 1; i < trackPoints.size(); i++)
+    {
+        float dx = trackPoints[i].x - trackPoints[i - 1].x;
+        float dy = trackPoints[i].y - trackPoints[i - 1].y;
+        trackDist.push_back(trackDist.back() + sqrtf(dx * dx + dy * dy));
+    }
 }
 
 void drawTrack()
@@ -58,4 +70,24 @@ void drawTrack()
 const std::vector<Vec2>& getTrackPoints()
 {
     return trackPoints;
+}
+
+float getTrackLength()
+{
+    return trackDist.back();
+}
+
+Vec2 getTrackPointAt(float s)
+{
+    if (s <= 0.0f) return trackPoints.front();
+    if (s >= trackDist.back()) return trackPoints.back();
+
+    // Prva tacka ciji je put veci od s; trazena tacka je izmedju nje i prethodne
+    size_t i = std::upper_bound(trackDist.begin(), trackDist.end(), s) - trackDist.begin();
+    float segLen = trackDist[i] - trackDist[i - 1];
+    float t = (s - trackDist[i - 1]) / segLen;
+
+    const Vec2& a = trackPoints[i - 1];
+    const Vec2& b = trackPoints[i];
+    return { a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t };
 }

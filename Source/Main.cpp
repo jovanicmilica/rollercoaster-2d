@@ -10,6 +10,7 @@ static void keyCallback(GLFWwindow* window, int key, int scancode, int action, i
 {
     if (action != GLFW_PRESS) return;       // reaguj samo na pritisak, ne na drzanje
     if (key == GLFW_KEY_SPACE) addPassenger();
+    if (key == GLFW_KEY_ENTER) startRide();
 }
 
 static void mouseCallback(GLFWwindow* window, int button, int action, int mods)
@@ -73,10 +74,13 @@ int main()
     {
         double frameStart = glfwGetTime();
         float dt = (float)(frameStart - lastTime); // seconds since previous frame
+		if (dt > 0.05f) dt = 0.05f; // limit za izbjegnemo velike skokove ako je program bio pauziran ili je frejm trajao dugo
         lastTime = frameStart;
 
         if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
             glfwSetWindowShouldClose(window, GLFW_TRUE);
+
+        updateVehicle(dt); 
 
         // update(dt) and draw calls will go here in the next steps
         glClear(GL_COLOR_BUFFER_BIT);
