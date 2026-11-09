@@ -1,14 +1,16 @@
 ﻿#include <GL/glew.h>
+#include <cmath>
 #include "../Header/Renderer.h"
 #include "../Header/Util.h"
 
 static unsigned int rectShader, rectVAO, rectVBO;
+static int locPos, locSize, locAngle, locColor, locUseTex, locTexture;
 
 void initRenderer(int screenW, int screenH)
 {
     rectShader = createShader("Shaders/basic.vert", "Shaders/basic.frag");
 
-	// Jedinicni kvadrat (0,0) do (1,1) koji ce se skalirati i translirati u fragment shaderu
+    // Jedinicni kvadrat; velicina, pozicija i ugao dolaze iz uniformi
     float verts[] = {
         0.0f, 0.0f,
         1.0f, 0.0f,
@@ -25,38 +27,72 @@ void initRenderer(int screenW, int screenH)
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(float), (void*)0);
     glEnableVertexAttribArray(0);
 
-    // Rezolucija se ne mijenja tokom rada, pa je postavljamo jednom
+    // Lokacije uniformi trazimo jednom, ne u svakom crtanju
+    locPos = glGetUniformLocation(rectShader, "uPos");
+    locSize = glGetUniformLocation(rectShader, "uSize");
+    locAngle = glGetUniformLocation(rectShader, "uAngle");
+    locColor = glGetUniformLocation(rectShader, "uColor");
+    locUseTex = glGetUniformLocation(rectShader, "uUseTexture");
+    locTexture = glGetUniformLocation(rectShader, "uTexture");
+
     glUseProgram(rectShader);
     glUniform2f(glGetUniformLocation(rectShader, "uResolution"), (float)screenW, (float)screenH);
 }
 
-void drawRect(float x, float y, float w, float h, float r, float g, float b, float a)
+// Zajednicka funkcija koju pozivaju sve ostale
+static void submit(float x, float y, float w, float h, float angle,
+    unsigned int texture, bool useTexture,
+    float r, float g, float b, float a)
 {
     glUseProgram(rectShader);
-    glUniform2f(glGetUniformLocation(rectShader, "uPos"), x, y);
-    glUniform2f(glGetUniformLocation(rectShader, "uSize"), w, h);
-    glUniform4f(glGetUniformLocation(rectShader, "uColor"), r, g, b, a);
+    glUniform2f(locPos, x, y);
+    glUniform2f(locSize, w, h);
+    glUniform1f(locAngle, angle);
+    glUniform4f(locColor, r, g, b, a);
+    glUniform1i(locUseTex, useTexture ? 1 : 0);
 
-    glUniform1i(glGetUniformLocation(rectShader, "uUseTexture"), 0);
+    if (useTexture)
+    {
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, texture);
+        glUniform1i(locTexture, 0);
+    }
+
     glBindVertexArray(rectVAO);
     glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
+}
+
+// Funkcije koje se pozivaju spolja, za crtanje pravougaonika, linija i tekstura
+void drawRect(float x, float y, float w, float h, float r, float g, float b, float a)
+{
+    submit(x, y, w, h, 0.0f, 0, false, r, g, b, a);
+}
+
+void drawRectRotated(float x, float y, float w, float h, float angle, float r, float g, float b, float a)
+{
+    submit(x, y, w, h, angle, 0, false, r, g, b, a);
+}
+
+void drawLine(float x1, float y1, float x2, float y2, float thickness, float r, float g, float b, float a)
+{
+    float dx = x2 - x1;
+    float dy = y2 - y1;
+    float length = sqrtf(dx * dx + dy * dy);
+    float angle = atan2f(dy, dx);
+
+    // Pravougaonik se rotira oko donjeg lijevog ugla, pa pocetak pomjerimo
+    // za pola debljine okomito na duz da linija bude centrirana na tacke
+    float startX = x1 + sinf(angle) * thickness * 0.5f;
+    float startY = y1 - cosf(angle) * thickness * 0.5f;
+
+    // length + 1 pravi mali preklop izmedju duzi, da nema pukotina
+    submit(startX, startY, length + 1.0f, thickness, angle, 0, false, r, g, b, a);
 }
 
 void drawTexturedRect(float x, float y, float w, float h, unsigned int texture,
     float r, float g, float b, float a)
 {
-    glUseProgram(rectShader);
-    glUniform2f(glGetUniformLocation(rectShader, "uPos"), x, y);
-    glUniform2f(glGetUniformLocation(rectShader, "uSize"), w, h);
-    glUniform4f(glGetUniformLocation(rectShader, "uColor"), r, g, b, a);
-    glUniform1i(glGetUniformLocation(rectShader, "uUseTexture"), 1);
-
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D, texture);
-    glUniform1i(glGetUniformLocation(rectShader, "uTexture"), 0);
-
-    glBindVertexArray(rectVAO);
-    glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
+    submit(x, y, w, h, 0.0f, texture, true, r, g, b, a);
 }
 
 void destroyRenderer()

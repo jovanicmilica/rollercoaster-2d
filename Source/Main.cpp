@@ -3,6 +3,7 @@
 
 #include "../Header/Util.h"
 #include "../Header/Renderer.h"
+#include "../Header/Track.h"
 
 int main()
 {
@@ -21,6 +22,9 @@ int main()
     if (glewInit() != GLEW_OK) return endProgram("GLEW initialization failed.");
 
     initRenderer(mode->width, mode->height);
+
+	// Kreiranje pruge
+    buildTrack(mode->width, mode->height);
 
 	// Ucitavanje tekstura
     unsigned int passengerTex = loadImageToTexture("Textures/passenger.png");
@@ -52,11 +56,11 @@ int main()
         // update(dt) and draw calls will go here in the next steps
         glClear(GL_COLOR_BUFFER_BIT);
 
-        // Probno: putnik, putnik pozelenjen tintom, pa putnik sa pojasom
-        drawTexturedRect(100, 300, 128, 128, passengerTex, 1, 1, 1, 1);
-        drawTexturedRect(260, 300, 128, 128, passengerTex, 0.4f, 1.0f, 0.4f, 1);
-        drawTexturedRect(420, 300, 128, 128, passengerTex, 1, 1, 1, 1);
-        drawTexturedRect(420, 300, 128, 128, beltTex, 1, 1, 1, 1);
+		// Crtanje pruge
+        drawTrack();
+
+		// Crtanje putnika u kolicima
+        drawTexturedRect(mode->width - 400 - 20, mode->height - 100 - 20, 400, 100, nameTex, 1, 1, 1, 0.5f);
 
         // Tabla sa imenom u gornjem desnom uglu, poluprovidna (alfa 0.5)
         drawTexturedRect(mode->width - 400 - 20, mode->height - 100 - 20, 400, 100, nameTex, 1, 1, 1, 0.5f);
