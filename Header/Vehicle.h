@@ -7,3 +7,4 @@ bool startRide();                               // Enter: kreni ako su svi putni
 void signalSick(int seat);                      // tasteri 1-8: seat je 0..7, 0 je prednje sjediste
 void updateVehicle(float dt);
 void drawVehicle();
+void drawDigit(const struct CarFrame& car, int digit, float lx, float ly);   // crtanje cifre u lokalnim koordinatama kolica

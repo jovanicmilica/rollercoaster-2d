@@ -63,6 +63,7 @@
     <None Include="Shaders\basic.frag">
       <Filter>Shaders</Filter>
     </None>
+    <None Include="README.md" />
   </ItemGroup>
   <ItemGroup>
     <Image Include="Textures\cursor.png">

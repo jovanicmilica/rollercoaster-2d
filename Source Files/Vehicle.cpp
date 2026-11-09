@@ -252,6 +252,29 @@ void updateVehicle(float dt)
     }
 }
 
+// Cifre 0-9 kao kombinacija 7 segmenata (bitovi: a=1, b=2, c=4, d=8, e=16, f=32, g=64)
+//   aaa
+//  f   b
+//   ggg
+//  e   c
+//   ddd
+static const unsigned char DIGIT_SEGMENTS[10] = { 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F };
+
+// (lx, ly) je donji lijevi ugao cifre u lokalnim koordinatama kolica
+static void drawDigit(const CarFrame& car, int digit, float lx, float ly)
+{
+    const float W = 8.0f, H = 14.0f, T = 2.0f;   // sirina, visina, debljina segmenta
+    unsigned char m = DIGIT_SEGMENTS[digit];
+
+    if (m & 0x01) drawLocalRect(car, lx, ly + H - T, W, T, 1.0f, 1.0f, 1.0f, 1.0f);   // a
+    if (m & 0x02) drawLocalRect(car, lx + W - T, ly + H / 2, T, H / 2, 1.0f, 1.0f, 1.0f, 1.0f);   // b
+    if (m & 0x04) drawLocalRect(car, lx + W - T, ly, T, H / 2, 1.0f, 1.0f, 1.0f, 1.0f);   // c
+    if (m & 0x08) drawLocalRect(car, lx, ly, W, T, 1.0f, 1.0f, 1.0f, 1.0f);   // d
+    if (m & 0x10) drawLocalRect(car, lx, ly, T, H / 2, 1.0f, 1.0f, 1.0f, 1.0f);   // e
+    if (m & 0x20) drawLocalRect(car, lx, ly + H / 2, T, H / 2, 1.0f, 1.0f, 1.0f, 1.0f);   // f
+    if (m & 0x40) drawLocalRect(car, lx, ly + H / 2 - T / 2, W, T, 1.0f, 1.0f, 1.0f, 1.0f);   // g
+}
+
 void drawVehicle()
 {
     float hw = SEAT_W * 0.5f;
@@ -267,6 +290,8 @@ void drawVehicle()
 
         // Sjediste (tamna poluprovidna pozadina, vidljivo i kad je prazno)
         drawLocalRect(f, -hw + 1.0f, 18.0f, SEAT_W - 2.0f, SEAT_H, 0.1f, 0.1f, 0.15f, 0.6f);
+
+        drawDigit(f, i + 1, -4.0f, 53.0f);   // broj sjedista iznad putnika
 
         if (seats[i].occupied)
         {
