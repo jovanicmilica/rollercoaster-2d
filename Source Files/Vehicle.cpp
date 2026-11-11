@@ -19,28 +19,27 @@ struct CarFrame
 };
 
 static const int SEAT_COUNT = 8;
-static const float SEAT_W = 32.0f;            // duzina jednih kolica
-static const float SEAT_H = 32.0f;            // visina sjedista
+static const float SEAT_W = 32.0f;            
+static const float SEAT_H = 32.0f;            
 static const float PASSENGER_SIZE = 28.0f;
-static const float PASSENGER_Y = 20.0f;       // visina putnika iznad pruge (lokalno)
+static const float PASSENGER_Y = 20.0f;       // visina putnika iznad pruge 
 static const float TRAIN_LENGTH = SEAT_COUNT * SEAT_W;
 static const float START_FRONT_S = TRAIN_LENGTH + 12.0f;   // polozaj prednjeg kraja na startu
 
-static const float CRUISE_SPEED = 320.0f;     // zadata brzina (px/s)
-static const float ACCELERATION = 300.0f;     // ubrzanje na startu (px/s^2)
-static const float BRAKE_DECELERATION = 400.0f;   // usporenje kad nekom pozli (px/s^2)
-static const float STOP_DURATION = 10.0f;     // koliko vozilo stoji poslije mucnine (s)
-static const float RETURN_SPEED = 60.0f;      // spori povratak na pocetak (px/s)
+static const float CRUISE_SPEED = 320.0f;     // zadata brzina 
+static const float ACCELERATION = 300.0f;     // ubrzanje na startu 
+static const float BRAKE_DECELERATION = 400.0f;   // usporenje kad nekom pozli 
+static const float STOP_DURATION = 10.0f;     // koliko vozilo stoji poslije mucnine 
+static const float RETURN_SPEED = 60.0f;      // spori povratak na pocetak 
 
-static Seat seats[SEAT_COUNT];                // seats[0] je prednje sjediste
+static Seat seats[SEAT_COUNT];                
 static RideState state = RideState::LOADING;
 static float frontS = 0.0f;                   // put od pocetka pruge do prednjeg kraja vozila
 static float speed = 0.0f;
 static float stopTimer = 0.0f;
 static unsigned int passengerTex, beltTex;
 
-// Kolica i na prugu: sredina kolica je na putu frontS - (i + 0.5) * SEAT_W,
-// a ugao je pravac izmedju tacaka pruge ispod zadnjeg i prednjeg kraja kolica
+// vraca polozaj i ugao kolica sa sjedistem i putnikom na mjestu i
 static CarFrame carFrame(int i)
 {
     float sc = frontS - (i + 0.5f) * SEAT_W;
@@ -50,7 +49,7 @@ static CarFrame carFrame(int i)
     return { center.x, center.y, atan2f(front.y - rear.y, front.x - rear.x) };
 }
 
-// Lokalne koordinate kolica (x napred, y gore) -> koordinate ekrana
+// Lokalne koordinate kolica -> koordinate ekrana
 static void toWorld(const CarFrame& f, float lx, float ly, float& wx, float& wy)
 {
     float c = cosf(f.angle);
@@ -205,7 +204,7 @@ void updateVehicle(float dt)
 {
     switch (state)
     {
-    case RideState::ACCELERATING:
+	case RideState::ACCELERATING:  // ubrzavanje na startu
         speed += ACCELERATION * dt;
         if (speed >= CRUISE_SPEED)
         {
@@ -215,12 +214,12 @@ void updateVehicle(float dt)
         advance(dt);
         break;
 
-    case RideState::RIDING:
+	case RideState::RIDING:  // voznja zadanom brzinom, prilagodjenom nagibu pruge
         speed = CRUISE_SPEED * speedFactor();
         advance(dt);
         break;
 
-    case RideState::BRAKING:
+	case RideState::BRAKING: // vozilo usporava zbog mucnine 
         speed -= BRAKE_DECELERATION * dt;
         if (speed <= 0.0f)
         {
@@ -231,7 +230,7 @@ void updateVehicle(float dt)
         advance(dt);
         break;
 
-    case RideState::STOPPED:
+	case RideState::STOPPED:  // vozilo stoji zbog mucnine
         stopTimer -= dt;
         if (stopTimer <= 0.0f) state = RideState::RETURNING;
         break;
@@ -295,7 +294,7 @@ void drawVehicle()
 
         if (seats[i].occupied)
         {
-            // Putnik kome je pozlilo se boji u zeleno (tint mnozi boju teksture)
+            // Putnik kome je pozlilo se boji u zeleno 
             float r = seats[i].sick ? 0.4f : 1.0f;
             float g = 1.0f;
             float b = seats[i].sick ? 0.4f : 1.0f;

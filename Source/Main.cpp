@@ -27,19 +27,21 @@ static void mouseCallback(GLFWwindow* window, int button, int action, int mods)
 
 int main()
 {
+	// Inicijalizacija GLFW i kreiranje prozora u fullscreen rezoluciji
     glfwInit();
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-    // Fullscreen: pass the monitor to glfwCreateWindow and use its resolution
+	// Uzimanje primarnog monitora i dobijanje njegove rezolucije
     GLFWmonitor* monitor = glfwGetPrimaryMonitor();
     const GLFWvidmode* mode = glfwGetVideoMode(monitor);
+
+	// Kreiranje prozora u fullscreen rezoluciji
     GLFWwindow* window = glfwCreateWindow(mode->width, mode->height, "Roller Coaster", monitor, NULL);
     if (window == NULL) return endProgram("Window creation failed.");
     glfwMakeContextCurrent(window);
 
-	// Registracija callback funkcija za tastaturu i mis
     glfwSetKeyCallback(window, keyCallback);
     glfwSetMouseButtonCallback(window, mouseCallback);
 
@@ -47,22 +49,18 @@ int main()
 
     initRenderer(mode->width, mode->height);
 
-	// Kreiranje pruge
     buildTrack(mode->width, mode->height);
 
-	// Ucitavanje tekstura
     unsigned int passengerTex = loadImageToTexture("Textures/passenger.png");
     unsigned int beltTex = loadImageToTexture("Textures/seatbelt.png");
     unsigned int nameTex = loadImageToTexture("Textures/nametag.png");
 
-    // Kursor sa slikom sina
     GLFWcursor* cursor = loadImageToCursor("Textures/cursor.png");
     if (cursor) glfwSetCursor(window, cursor);
 
-	// Inicijalizacija vozila sa teksturama putnika i pojasa
     initVehicle(passengerTex, beltTex);
 
-    glfwSwapInterval(0); // turn off vsync, our own limiter controls the frame rate
+	glfwSwapInterval(0); // iskljucen vsync, jer cemo sami ogranicavati fps na 75
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -74,8 +72,8 @@ int main()
     while (!glfwWindowShouldClose(window))
     {
         double frameStart = glfwGetTime();
-        float dt = (float)(frameStart - lastTime); // seconds since previous frame
-		if (dt > 0.05f) dt = 0.05f; // limit za izbjegnemo velike skokove ako je program bio pauziran ili je frejm trajao dugo
+		float dt = (float)(frameStart - lastTime); // sekunde od posljednjeg frejma
+		if (dt > 0.05f) dt = 0.05f; // limit za izbjegnemo velike skokove ako je frejm trajao dugo
         lastTime = frameStart;
 
         if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
@@ -83,22 +81,16 @@ int main()
 
         updateVehicle(dt); 
 
-        // update(dt) and draw calls will go here in the next steps
         glClear(GL_COLOR_BUFFER_BIT);
 
-		// Crtanje pruge
         drawTrack();
-
-		// Crtanje vozila sa putnicima i pojasevima
         drawVehicle();
-
-        // Tabla sa imenom u gornjem desnom uglu, poluprovidna (alfa 0.5)
         drawTexturedRect(mode->width - 400 - 20, mode->height - 100 - 20, 400, 100, nameTex, 1, 1, 1, 0.5f);
 
-        glfwSwapBuffers(window);
-        glfwPollEvents();
+		glfwSwapBuffers(window); // prikazivanje renderovanog frejma
+        glfwPollEvents(); // poziva callbacke
 
-        // Frame limiter: wait until 1/75 s has passed since the frame started
+		// frame limiter - ceka do 1/75 sekundi od pocetka frejma, da bi se ogranicio fps na 75
         while (glfwGetTime() - frameStart < targetFrameTime) {}
     }
 

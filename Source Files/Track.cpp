@@ -3,12 +3,12 @@
 #include "../Header/Track.h"
 #include "../Header/Renderer.h"
 
-static std::vector<Vec2> trackPoints;
+static std::vector<Vec2> trackPoints; // sve tacke pruge
 static std::vector<float> trackDist;   // trackDist[i] = duzina pruge od pocetka do tacke i
 
 struct Hill
 {
-    float center;  // gdje je vrh (0..1 duz pruge)
+    float center;  // gdje je vrh (0 do 1 duz pruge)
     float height;  // visina vrha (udio visine ekrana)
     float width;   // sirina brijega (udio duzine pruge)
 };
@@ -23,7 +23,7 @@ void buildTrack(int screenW, int screenH)
     float xEnd = screenW * 0.97f;
     float baseY = screenH * 0.12f;           // visina ravnog dijela
 
-    // Tri brijega razlicitih visina i sirina; ravni dio na pocetku je za ukrcavanje
+    // Tri brijega razlicitih visina i sirina
     Hill hills[] = {
         { 0.40f, 0.38f, 0.080f },
         { 0.62f, 0.55f, 0.075f },
@@ -32,19 +32,18 @@ void buildTrack(int screenW, int screenH)
 
     for (int i = 0; i <= N; i++)
     {
-        float t = (float)i / N;              // t ide od 0 do 1 duz pruge
+        float t = (float)i / N;             
 
         float h = 0.0f;
         for (const Hill& hill : hills)
         {
             float d = (t - hill.center) / hill.width;
-            h += hill.height * screenH * expf(-d * d);   // brijeg oblika exp(-d^2)
+            h += hill.height * screenH * expf(-d * d);   // brijeg oblika exp(-d^2) - Gausova kriva
         }
 
         trackPoints.push_back({ xStart + t * (xEnd - xStart), baseY + h });
     }
 
-    // Kumulativna duzina: trackDist[i] je put od pocetka pruge do tacke i
     trackDist.push_back(0.0f);
     for (size_t i = 1; i < trackPoints.size(); i++)
     {
@@ -56,11 +55,11 @@ void buildTrack(int screenW, int screenH)
 
 void drawTrack()
 {
-    // Nosaci: tanak vertikalni pravougaonik od tla do pruge, na svakoj 10. tacki
+    // Nosaci pruge 
     for (size_t i = 0; i < trackPoints.size(); i += 10)
         drawRect(trackPoints[i].x - 3.0f, 0.0f, 6.0f, trackPoints[i].y, 0.35f, 0.35f, 0.4f, 1.0f);
 
-    // Pruga: duz izmedju svake dvije susjedne tacke
+    // Pruga
     for (size_t i = 0; i + 1 < trackPoints.size(); i++)
         drawLine(trackPoints[i].x, trackPoints[i].y,
             trackPoints[i + 1].x, trackPoints[i + 1].y,
@@ -77,9 +76,10 @@ float getTrackLength()
     return trackDist.back();
 }
 
+// Vraca koordinate tacke na pruzi koja je udaljena s od pocetka pruge
 Vec2 getTrackPointAt(float s)
 {
-    if (s <= 0.0f) return trackPoints.front();
+    if (s <= 0.0f) return trackPoints.front();  
     if (s >= trackDist.back()) return trackPoints.back();
 
     // Prva tacka ciji je put veci od s; trazena tacka je izmedju nje i prethodne

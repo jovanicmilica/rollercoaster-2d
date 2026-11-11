@@ -39,7 +39,7 @@ void initRenderer(int screenW, int screenH)
     glUniform2f(glGetUniformLocation(rectShader, "uResolution"), (float)screenW, (float)screenH);
 }
 
-// Zajednicka funkcija koju pozivaju sve ostale
+// ovu funkciju pozivaju sve ostale funkcije za crtanje
 static void submit(float x, float y, float w, float h, float angle,
     unsigned int texture, bool useTexture,
     float r, float g, float b, float a)
@@ -62,17 +62,19 @@ static void submit(float x, float y, float w, float h, float angle,
     glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
 }
 
-// Funkcije koje se pozivaju spolja, za crtanje pravougaonika, linija i tekstura
+// obican pravougaonik bez rotacije
 void drawRect(float x, float y, float w, float h, float r, float g, float b, float a)
 {
     submit(x, y, w, h, 0.0f, 0, false, r, g, b, a);
 }
 
+// crtanje pravougaonika rotiranog oko donjeg lijevog ugla
 void drawRectRotated(float x, float y, float w, float h, float angle, float r, float g, float b, float a)
 {
     submit(x, y, w, h, angle, 0, false, r, g, b, a);
 }
 
+// crta liniju (rotiran pravougaonik) i sama racuna ugao i duzinu izmedju tacaka
 void drawLine(float x1, float y1, float x2, float y2, float thickness, float r, float g, float b, float a)
 {
     float dx = x2 - x1;
@@ -85,10 +87,11 @@ void drawLine(float x1, float y1, float x2, float y2, float thickness, float r, 
     float startX = x1 + sinf(angle) * thickness * 0.5f;
     float startY = y1 - cosf(angle) * thickness * 0.5f;
 
-    // length + 1 pravi mali preklop izmedju duzi, da nema pukotina
+	// dodajemo 1 px preklapanja da ne bi ostajale male praznine izmedju linija
     submit(startX, startY, length + 1.0f, thickness, angle, 0, false, r, g, b, a);
 }
 
+// crtanje teksturisanog pravougaonika
 void drawTexturedRect(float x, float y, float w, float h, unsigned int texture,
     float r, float g, float b, float a)
 {

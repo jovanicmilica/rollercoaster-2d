@@ -20,8 +20,7 @@ int endProgram(std::string message) {
 
 unsigned int compileShader(GLenum type, const char* source)
 {
-    //Uzima kod u fajlu na putanji "source", kompajlira ga i vraca sejder tipa "type"
-    //Citanje izvornog koda iz fajla
+	// Pretvara izvorni kod sejdera u kompajlirani sejder i vraca njegov ID
     std::string content = "";
     std::ifstream file(source);
     std::stringstream ss;
@@ -36,7 +35,6 @@ unsigned int compileShader(GLenum type, const char* source)
         std::cout << "Greska pri citanju fajla sa putanje \"" << source << "\"!" << std::endl;
     }
     std::string temp = ss.str();
-    // preskoci UTF-8 BOM (EF BB BF) ako postoji na pocetku fajla
     if (temp.size() >= 3 && (unsigned char)temp[0] == 0xEF && (unsigned char)temp[1] == 0xBB && (unsigned char)temp[2] == 0xBF)
         temp = temp.substr(3);
 
@@ -160,7 +158,7 @@ GLFWcursor* loadImageToCursor(const char* filePath) {
         image.height = TextureHeight;
         image.pixels = ImageData;
 
-        // Tacka na površini slike kursora koja se ponaša kao hitboks, moze se menjati po potrebi
+        // Tacka na povrsini slike kursora koja se ponaša kao hitboks, moze se menjati po potrebi
         // Trenutno je gornji levi ugao, odnosno na 20% visine i 20% sirine slike kursora
         int hotspotX = TextureWidth / 5;
         int hotspotY = TextureHeight / 5;
@@ -172,8 +170,6 @@ GLFWcursor* loadImageToCursor(const char* filePath) {
     else {
         std::cout << "Kursor nije ucitan! Putanja kursora: " << filePath << std::endl;
         stbi_image_free(ImageData);
-
-		// Ako ucitavanje kursora nije uspelo, vraca se nullptr, sto znaci da kursor nije kreiran
         return nullptr;
     }
 }
